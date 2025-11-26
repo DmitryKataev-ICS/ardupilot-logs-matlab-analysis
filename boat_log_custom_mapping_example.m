@@ -1,5 +1,7 @@
 % ardupilog is required
-log = Ardupilog('log_21_2025-9-4-14-23-34.bin');
+%log = Ardupilog('log_21_2025-9-4-14-23-34.bin');
+%log = Ardupilog('log_29_2025-9-5-16-21-38.bin');
+log = Ardupilog('00000103.BIN');
 log_struct = log.getStruct();
 mapper = flightLogSignalMapping;
 % In Flight Log Analyzer - Import - From Workspace - mapper \w log_struct
@@ -7,9 +9,12 @@ mapper = flightLogSignalMapping;
 % ACC, GYR - empty
 
 %% GPS
-timeAccessGPS = @(x)seconds(x.GPS.TimeS(2700:end));
-gpsAccess = @(x)[x.GPS.Lat(2700:end) x.GPS.Lng(2700:end) x.GPS.Alt(2700:end)...
-    x.GPS.Spd(2700:end) x.GPS.GCrs(2700:end) x.GPS.NSats(2700:end)];
+% filter GPS
+gps_filter = find(log_struct.GPS.NSats >= 4);
+% main
+timeAccessGPS = @(x)seconds(x.GPS.TimeS(gps_filter));
+gpsAccess = @(x)[x.GPS.Lat(gps_filter) x.GPS.Lng(gps_filter) x.GPS.Alt(gps_filter)...
+    x.GPS.Spd(gps_filter) x.GPS.GCrs(gps_filter) x.GPS.NSats(gps_filter)];
 mapSignal(mapper, "GPS", timeAccessGPS, gpsAccess,...
     ["Latitude" "Longitude" "Altitude" "GroundSpeed"...
     "CourseAngle" "SatellitesVisible"],...
