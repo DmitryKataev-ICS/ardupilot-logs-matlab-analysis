@@ -1,7 +1,10 @@
 % ardupilog is required
-%log = Ardupilog('log_21_2025-9-4-14-23-34.bin');
-%log = Ardupilog('log_29_2025-9-5-16-21-38.bin');
-log = Ardupilog('00000103.BIN');
+%log = Ardupilog('log_21_2025-9-4-14-23-34.bin'); %лодка
+%log = Ardupilog('log_29_2025-9-5-16-21-38.bin'); %лодка
+%log = Ardupilog('00000103.BIN'); %дрон
+%log = Ardupilog('00000003.BIN'); %дрон
+%log = Ardupilog('00000008.BIN'); % 08 и 16 - гироось
+log = Ardupilog('00000016.BIN');
 log_struct = log.getStruct();
 mapper = flightLogSignalMapping;
 % In Flight Log Analyzer - Import - From Workspace - mapper \w log_struct
@@ -47,8 +50,36 @@ timeAccessBARO = @(x)seconds(x.BARO.TimeS);
 baroAccess = @(x)[x.BARO.Press x.BARO.Alt x.BARO.Temp];
 mapSignal(mapper, "Barometer", timeAccessBARO, baroAccess);
 
-info(mapper, "Signal") % report predefined signal readiness
+%% MODES
+% Mode codes for rover (0-17); access - MODES_ROVER(mode+1);
+MODES_ROVER = {'MANUAL' 'ACRO' 'TEST' 'STEERING' 'HOLD' 'LOITER'...
+    'FOLLOW' 'SIMPLE' 'DOCK' 'CIRCLE' 'AUTO' 'RTL' 'SMART_RTL'...
+    '-' '-' 'GUIDED' 'INITIALIZING' 'MAN_ANGLE'}; % platform=='ArduRover'
+% Mode codes for copter (0-28); access - MODES_COPTER(mode+1);
+MODES_COPTER = {'ACRO' 'ALT_HOLD' 'AUTO' 'GUIDED' 'LOITER' 'TRL'...
+    'CIRCLE' '-' 'LAND' '-' 'DRIFT' '-' 'SPORT' 'FLIP' 'AUTOTUNE'...
+    'POSHOLD' 'BRAKE' 'THROW' 'AVOID_ADSB' 'GUIDED_NOGPS' 'SMART_RTL'...
+    'FLOWHOLD' 'FOLLOW' 'ZIGZAG' 'SYSTEMID' 'AUTOROTATE' 'AUTO_RTL'...
+    'TURTLE'}; % platform=='ArduCopter'
+%check length
+if (numel(log_struct.MODE.Mode) == 0)
+    warning('Flight mode signal is empty; skipping.\n');
+else
+    timeAccessMODE = @(x)seconds(x.MODE.TimeS);
+    %if log_struct.platform == 'ArduRover'
+        %modeAccess = @(x)[MODES_ROVER{x.MODE.Mode + 1}];
+    %elseif log_struct.platform == 'ArduCopter'
+    %    modeAccess = @(x)[MODES_COPTER{x.MODE.Mode + 1}];
+    %else
+        modeAccess = @(x)[x.MODE.Mode];
+    %end
+    mapSignal(mapper, "FlightMode", timeAccessMODE, modeAccess, "Mode");
+end
 
-info(mapper,"Plot") % report predefined plot readiness
 
-show(mapper, log_struct); % show all available predefined plots
+
+%info(mapper, "Signal") % report predefined signal readiness
+
+%info(mapper,"Plot") % report predefined plot readiness
+
+%show(mapper, log_struct); % show all available predefined plots
